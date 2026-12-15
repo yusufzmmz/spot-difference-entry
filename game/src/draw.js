@@ -322,6 +322,7 @@ export function drawItem(g, item) {
   if (!paint) return;
   g.save();
   g.translate(item.x, item.y);
+  if (item.rot) g.rotate(item.rot);
   g.scale((item.flip ? -1 : 1) * item.scale, item.scale);
   // soft ground shadow so things sit in the picture
   ellipse(g, 0, 36, 26, 6, "#00000022");

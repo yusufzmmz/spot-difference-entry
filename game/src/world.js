@@ -1,6 +1,7 @@
 // world.js — builds one twin scene: a cast of named, painted things placed
 // by a seeded shuffle, then a fair set of differences applied to the dusk
-// panel only (recolour, vanish, appear, flip, resize, repattern, nudge).
+// panel only — nine fair kinds: recolour, vanish, appear, flip, resize,
+// repattern, sidle, tilt and lift.
 // Every difference carries a human name for the found ticker.
 
 export function makeRng(seed) {
@@ -59,9 +60,10 @@ const PATTERNABLE = new Set(["bird", "balloon", "pine", "roundTree", "house",
   "frog", "turtle", "rabbit", "deer", "fish", "cloud", "moon", "umbrella",
   "stall", "flower", "star", "kite", "tower", "snowman"]);
 function fairTypes(kind) {
-  const types = ["recolour", "vanish", "resize", "appear", "nudge"];
+  const types = ["recolour", "vanish", "resize", "appear", "nudge", "lift"];
   if (FLIPPABLE.has(kind)) types.push("flip");
   if (PATTERNABLE.has(kind)) types.push("pattern");
+  if (FLIPPABLE.has(kind) || PATTERNABLE.has(kind)) types.push("tilt");
   return types;
 }
 
@@ -94,8 +96,9 @@ export function buildScene(scene, seed) {
   // same thing, favouring things big enough to spot fairly.
   const order = items.map((it) => it.id).sort(() => rng() - 0.5);
   const diffs = [];
-  const wanted = ["recolour", "vanish", "flip", "resize", "pattern", "recolour",
-    "appear", "nudge", "vanish", "recolour", "resize", "pattern", "flip", "nudge"];
+  const wanted = ["recolour", "vanish", "flip", "resize", "pattern", "tilt",
+    "appear", "nudge", "lift", "recolour", "vanish", "resize", "pattern",
+    "flip", "tilt", "nudge"];
   for (let i = 0; i < scene.diffs && i < order.length; i++) {
     const item = items[order[i]];
     const fair = fairTypes(item.kind);
@@ -113,6 +116,9 @@ export function buildScene(scene, seed) {
     else if (type === "flip") d.name = `${label} turned around`;
     else if (type === "resize") { d.factor = rng() < 0.5 ? 0.62 : 1.45; d.name = `${label} ${d.factor < 1 ? "shrank" : "grew"}`; }
     else if (type === "pattern") d.name = `${label} changed its pattern`;
+    else if (type === "tilt") { d.rot = rng() < 0.5 ? -0.55 : 0.55;
+      d.name = `${label} tipped ${d.rot < 0 ? "left" : "right"}`; }
+    else if (type === "lift") { d.dy = -34; d.name = `${label} floated up`; }
     else { d.dx = rng() < 0.5 ? -26 : 26; d.name = `${label} sidled ${d.dx < 0 ? "left" : "right"}`; }
     diffs.push(d);
   }
@@ -130,6 +136,8 @@ export function duskItem(item, diff) {
   if (diff.type === "resize") copy.scale = item.scale * diff.factor;
   if (diff.type === "pattern") copy.pattern = !item.pattern;
   if (diff.type === "nudge") copy.x = item.x + diff.dx;
+  if (diff.type === "tilt") copy.rot = (item.rot || 0) + diff.rot;
+  if (diff.type === "lift") copy.y = item.y + diff.dy;
   return copy;
 }
 

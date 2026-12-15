@@ -2,9 +2,10 @@
 //
 // The game lives in game/: static files a desktop browser loads offline
 // (game/index.html plus its ES modules, no library, no network request).
-// Twelve named twin scenes hold 144 planted differences between dawn and
-// dusk panels; every find lights a lantern and moves the shared moon,
-// across four modes, eight animal keepers and twelve goals. This program
+// Twenty-four named twin scenes hold 317 planted differences between dawn
+// and dusk panels; every find lights a lantern and moves the shared moon
+// (a miss slips it back), across six modes, twelve animal keepers and
+// eighteen goals, with a hold-to-blink dawn flash and a x2 keeper lens. This program
 // is the courier: it copies game/ and screenshots/ beside this file into
 // the output directory and writes dossier.json there with the vendored
 // make.fun library, so the judge receives exactly what this repo ships.
@@ -21,10 +22,10 @@ import { DossierError, type DossierCaps } from "./vendor/makefun-game.ts";
 
 export const GAME = {
   title: "Pipit Twinlight",
-  version: "1.0.0",
+  version: "2.0.0",
   tagline:
-    "every find lights a lantern and moves the shared moon: 12 twin scenes, " +
-    "144 differences, 8 animal keepers, 12 goals, 4 modes",
+    "the shared moon is your clock: 24 twin scenes, 317 differences, " +
+    "12 animal keepers, 18 goals, 6 modes, blink flash and x2 lens",
 };
 
 const here = fileURLToPath(new URL(".", import.meta.url));

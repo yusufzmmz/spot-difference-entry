@@ -1,8 +1,9 @@
-// scenes.js — the twelve named twin scenes, eight animal keepers, four modes
-// and twelve goals of Pipit Twinlight. Pure data; generation lives in
+// scenes.js — the twenty-four named twin scenes, twelve animal keepers,
+// six modes and eighteen goals of Pipit Twinlight v2. Pure data; generation lives in
 // world.js and painting in draw.js.
 
-// 12 scenes x their difference counts = 144 differences in all.
+// 24 scenes x their difference counts = 317 differences in all, rising
+// from 10 in the first market to 16 in the Moon's Second Garden finale.
 // `kinds` is the cast of painted things that may appear; `back` picks the
 // backdrop painter; `sky`/`ground`/`accent` carry the scene's palette.
 export const SCENES = [
@@ -42,9 +43,45 @@ export const SCENES = [
   { name: "The Moon's Own Garden", keeper: 2, diffs: 12, back: "moongarden",
     sky: ["#241543", "#5a3d99"], ground: "#2f5a44", accent: "#ffe9ad",
     kinds: ["moon", "star", "owl", "lantern", "flower", "mushroom", "pine", "rabbit", "deer", "bell", "jar", "firefly"] },
+  { name: "Lantern Ferry at Violet Hour", keeper: 8, diffs: 12, back: "harbor",
+    sky: ["#8a6fd8", "#4a3a8f"], ground: "#2a4a7a", accent: "#ffc94d",
+    kinds: ["boat", "lantern", "moon", "star", "bird", "kite", "bell", "jar", "fish", "turtle", "cloud", "flower"] },
+  { name: "Orchard of the Two Harvests", keeper: 9, diffs: 13, back: "hills",
+    sky: ["#ffe3a8", "#ffb37a"], ground: "#7a9a3d", accent: "#e85447",
+    kinds: ["roundTree", "house", "fence", "basket", "rabbit", "bird", "kite", "sun", "flower", "mushroom", "cat", "jar"] },
+  { name: "Tea House on the Twin River", keeper: 10, diffs: 13, back: "bridge",
+    sky: ["#ffd9c8", "#f0a8a8"], ground: "#3d7a6e", accent: "#7b4dff",
+    kinds: ["house", "bridge", "teapot", "lantern", "frog", "bird", "bamboo", "moon", "basket", "umbrella", "fish", "flower"] },
+  { name: "Carnival of the Clockwork Kites", keeper: 11, diffs: 14, back: "fair",
+    sky: ["#3a2a7a", "#6e3a9e"], ground: "#2f1c57", accent: "#ff8fb3",
+    kinds: ["kite", "balloon", "stall", "lantern", "star", "cat", "owl", "bell", "teapot", "jar", "bird", "moon", "basket", "umbrella"] },
+  { name: "Glacier Post Office", keeper: 7, diffs: 14, back: "snow",
+    sky: ["#a8d8f0", "#5f8ac8"], ground: "#eef4fb", accent: "#ff5470",
+    kinds: ["house", "pine", "snowman", "lantern", "rabbit", "deer", "bell", "jar", "owl", "star", "cloud", "fence"] },
+  { name: "Sunken Bell Reef", keeper: 8, diffs: 15, back: "reef",
+    sky: ["#5fc8d8", "#1f5a9e"], ground: "#d8c898", accent: "#ffc94d",
+    kinds: ["fish", "turtle", "coral", "shell", "bell", "lantern", "star", "rock", "boat", "jar", "flower", "bird"] },
+  { name: "Ember Dunes Caravan", keeper: 6, diffs: 15, back: "desert",
+    sky: ["#ffb37a", "#e86a5a"], ground: "#d8984d", accent: "#37e0c8",
+    kinds: ["palm", "fox", "jar", "lantern", "sun", "bird", "rock", "basket", "umbrella", "turtle", "flower", "cloud"] },
+  { name: "Firefly Hollow, Twice Lit", keeper: 9, diffs: 14, back: "forest",
+    sky: ["#1e3a4e", "#2e6e5a"], ground: "#24443a", accent: "#d8f78a",
+    kinds: ["pine", "roundTree", "firefly", "owl", "mushroom", "rabbit", "lantern", "moon", "star", "frog", "flower", "deer"] },
+  { name: "Rain Market of Paper Boats", keeper: 10, diffs: 15, back: "market",
+    sky: ["#a8c8e8", "#6e8ac8"], ground: "#5a6e8a", accent: "#ff8fb3",
+    kinds: ["stall", "umbrella", "boat", "lantern", "teapot", "basket", "cat", "bird", "jar", "bell", "flower", "kite", "cloud"] },
+  { name: "Summit Shrine Above the Clouds", keeper: 11, diffs: 16, back: "hills",
+    sky: ["#c8e8ff", "#8ab8e8"], ground: "#6e8a5a", accent: "#e85447",
+    kinds: ["tower", "pine", "bell", "lantern", "deer", "bird", "cloud", "sun", "kite", "rock", "flower", "jar", "rabbit"] },
+  { name: "The Keeper's Grand Fair", keeper: 5, diffs: 16, back: "fair",
+    sky: ["#241543", "#7b3a8f"], ground: "#33206b", accent: "#ffc94d",
+    kinds: ["stall", "balloon", "lantern", "moon", "star", "cat", "owl", "teapot", "bell", "kite", "jar", "basket", "umbrella", "bird", "flower", "mushroom"] },
+  { name: "The Moon's Second Garden", keeper: 2, diffs: 16, back: "moongarden",
+    sky: ["#160b30", "#4a2a8f"], ground: "#1f4a3a", accent: "#ffe9ad",
+    kinds: ["moon", "star", "owl", "lantern", "firefly", "flower", "mushroom", "pine", "rabbit", "deer", "bell", "jar", "cat", "bird"] },
 ];
 
-// Eight named keepers; each guards scenes and speaks in the keeper line.
+// Twelve named keepers; each guards scenes and speaks in the keeper line.
 export const KEEPERS = [
   { name: "Sinta the Sparrow", line: "counts every lantern twice, once per panel" },
   { name: "Bimo the Otter", line: "swears the harbor changed while he blinked" },
@@ -54,9 +91,13 @@ export const KEEPERS = [
   { name: "Damar the Cat", line: "slept on the dusk panel and rearranged it" },
   { name: "Tuti the Turtle", line: "has watched this oasis change for ninety years" },
   { name: "Gilang the Deer", line: "hears the snow settle differently on each side" },
+  { name: "Sari the Seahorse", line: "rides the ferry wake and spots every swapped lantern" },
+  { name: "Bara the Firefly", line: "blinks twice over the one thing that moved" },
+  { name: "Nia the Nightingale", line: "sings a different note for each panel" },
+  { name: "Jati the Elephant", line: "remembers both gardens exactly, and says so" },
 ];
 
-// Four modes: the same twins under four kinds of pressure.
+// Six modes: the same twins under six kinds of pressure.
 export const MODES = [
   { id: "stroll", name: "1 · Dawn Stroll", seconds: 0, hints: 5, missPenalty: 0,
     blurb: "no clock, five hints, learn the twins" },
@@ -66,9 +107,13 @@ export const MODES = [
     blurb: "ninety seconds, one hint, misses cost 5s" },
   { id: "endless", name: "4 · Endless Twins", seconds: 150, hints: 2, missPenalty: 3,
     blurb: "fresh twins forever; each clear adds 20s" },
+  { id: "blink", name: "5 · Blink Hunt", seconds: 90, hints: 2, missPenalty: 0,
+    blurb: "hold B: dawn flashes over dusk, changes jump out" },
+  { id: "gauntlet", name: "6 · Keeper Gauntlet", seconds: 75, hints: 0, missPenalty: 10,
+    blurb: "seventy-five seconds, no hints, misses cost 10s" },
 ];
 
-// Twelve structured goals, checked off in the goals panel.
+// Eighteen structured goals, checked off in the goals panel.
 export const GOALS = [
   { id: "first", name: "First Lantern", how: "find your first difference" },
   { id: "five", name: "Half-Lit Row", how: "find 5 in one scene" },
@@ -81,7 +126,13 @@ export const GOALS = [
   { id: "expert", name: "Moonlight Proof", how: "clear a Moonlight Expert scene" },
   { id: "three", name: "Three Gardens", how: "clear 3 different scenes" },
   { id: "six", name: "Half the Map", how: "clear 6 different scenes" },
-  { id: "all", name: "Keeper of Twins", how: "clear all 12 scenes" },
+  { id: "all", name: "Keeper of Twins", how: "clear 12 different scenes" },
+  { id: "combo8", name: "Moon at Full Sprint", how: "reach a ×8 combo" },
+  { id: "blink", name: "Blink Proof", how: "find one while the dawn flash is held" },
+  { id: "gauntlet", name: "Gauntlet Proof", how: "clear a Keeper Gauntlet scene" },
+  { id: "hundred", name: "Hundred Lanterns", how: "find 100 differences in all" },
+  { id: "eighteen", name: "Three-Quarter Moon", how: "clear 18 different scenes" },
+  { id: "all24", name: "Second Garden Keeper", how: "clear all 24 scenes" },
 ];
 
-export const TOTAL_DIFFS = SCENES.reduce((n, s) => n + s.diffs, 0); // 144
+export const TOTAL_DIFFS = SCENES.reduce((n, s) => n + s.diffs, 0); // 317

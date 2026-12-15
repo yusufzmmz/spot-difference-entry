@@ -1,6 +1,7 @@
-// main.js — Pipit Twinlight game flow: load a twin scene, judge clicks on
-// either panel, light lanterns, move the shared moon, run the four modes,
-// track the twelve goals, and stage the four screenshots (?shot=...).
+// main.js — Pipit Twinlight v2 game flow: 24 twin scenes, 317 differences.
+// Judge clicks on either panel, light lanterns, move the shared moon (a
+// miss slips it back), run six modes, hold B for the blink flash, hunt
+// through the x2 lens, track eighteen goals, stage four screenshots.
 
 import { SCENES, KEEPERS, MODES, GOALS, TOTAL_DIFFS } from "./scenes.js";
 import { buildScene, duskItem, appearTwin, makeRng } from "./world.js";
@@ -21,6 +22,7 @@ const state = {
   startedAt: 0, cursor: { panel: 1, x: W / 2, y: H / 2, show: false },
   hintRing: null, missMarks: [], popups: [], shakeUntil: 0,
   cleared: new Set(), goalsDone: new Set(), stars: {}, endlessStreak: 0,
+  blink: false, moonSlip: 0, totalFinds: 0, lens: false,
 };
 try {
   const saved = JSON.parse(localStorage.getItem("pipit-twinlight") || "{}");
@@ -55,10 +57,11 @@ function loadScene(index, seedBump = 0) {
   state.hintsUsed = 0; state.hintsLeft = mode().hints;
   state.secondsLeft = mode().seconds; state.playing = true;
   state.hintRing = null; state.missMarks = []; state.popups = [];
+  state.blink = false; state.moonSlip = 0;
   state.startedAt = performance.now();
   const keeper = KEEPERS[scene().keeper];
   $("scene-name").textContent =
-    `Scene ${state.sceneIndex + 1} of 12 · ${scene().name} · ${scene().diffs} differences`;
+    `Scene ${state.sceneIndex + 1} of ${SCENES.length} · ${scene().name} · ${scene().diffs} differences`;
   $("keeper-line").textContent =
     `Keeper ${keeper.name} ${keeper.line}`;
   setCallout(`${scene().diffs} differences hide between the twins. Click either picture where they disagree.`);
@@ -74,10 +77,7 @@ function setMode(index) {
 }
 
 // --- painting ---------------------------------------------------------------
-function paintPanel(canvas, isDusk) {
-  const g = canvas.getContext("2d");
-  g.save();
-  if (performance.now() < state.shakeUntil) g.translate((Math.random() - 0.5) * 7, 0);
+function paintScene(g, isDusk) {
   drawBackdrop(g, scene(), W, H, makeRng(state.seed ^ 0x5eed));
   const diffByItem = new Map(state.world.diffs.map((d) => [d.itemId, d]));
   for (const item of state.world.items) {
@@ -87,18 +87,28 @@ function paintPanel(canvas, isDusk) {
     if (shown) drawItem(g, shown);
     if (diff && diff.type === "appear") drawItem(g, appearTwin(item));
   }
+}
+function paintPanel(canvas, isDusk) {
+  const g = canvas.getContext("2d");
+  // Blink flash: holding B paints dawn over the dusk panel, so every
+  // changed thing visibly jumps when the flash lets go.
+  const flashing = isDusk && state.blink;
+  g.save();
+  if (performance.now() < state.shakeUntil) g.translate((Math.random() - 0.5) * 7, 0);
+  paintScene(g, isDusk && !flashing);
   // found markers: gold ring + check on BOTH panels, numbered in find order
   let n = 0;
   for (const d of state.world.diffs) {
     if (!d.found) continue;
     n++;
     const x = isDusk && d.type === "nudge" ? d.x + d.dx : d.x;
-    ring(g, x, d.y, d.r, "#ffc94d", 5);
-    ring(g, x, d.y, d.r + 4, "#fff7e6", 2);
-    circle(g, x + d.r * 0.72, d.y - d.r * 0.72, 13, "#37e0c8");
+    const y = isDusk && d.type === "lift" ? d.y + d.dy : d.y;
+    ring(g, x, y, d.r, "#ffc94d", 5);
+    ring(g, x, y, d.r + 4, "#fff7e6", 2);
+    circle(g, x + d.r * 0.72, y - d.r * 0.72, 13, "#37e0c8");
     g.fillStyle = "#083b34"; g.font = "900 15px Trebuchet MS, sans-serif";
     g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(String(d.order), x + d.r * 0.72, d.y - d.r * 0.72 + 1);
+    g.fillText(String(d.order), x + d.r * 0.72, y - d.r * 0.72 + 1);
   }
   if (state.hintRing && performance.now() < state.hintRing.until) {
     const pulse = 30 + Math.sin(performance.now() / 130) * 7;
@@ -120,12 +130,38 @@ function paintPanel(canvas, isDusk) {
     g.globalAlpha = 1 - age;
     g.fillStyle = "#ffe9ad"; g.strokeStyle = "#3a2403"; g.lineWidth = 4;
     g.font = "900 25px Trebuchet MS, sans-serif"; g.textAlign = "center";
-    g.strokeText(p.text, p.x, p.y - age * 46); g.fillText(p.text, p.x, p.y - age * 46);
+    const py = Math.max(30, p.y - age * 46);
+    g.strokeText(p.text, p.x, py); g.fillText(p.text, p.x, py);
     g.globalAlpha = 1;
   }
+  if (flashing) {
+    g.fillStyle = "#160b30d9"; g.fillRect(150, 8, 260, 40);
+    g.strokeStyle = "#ffc94d"; g.lineWidth = 3; g.strokeRect(150, 8, 260, 40);
+    g.fillStyle = "#ffe9ad"; g.font = "900 21px Trebuchet MS, sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("BLINK! dawn over dusk", 280, 29);
+  }
   if (state.cursor.show && state.cursor.panel === (isDusk ? 1 : 0)) {
-    ring(g, state.cursor.x, state.cursor.y, 26, "#ffffff", 3.5);
-    ring(g, state.cursor.x, state.cursor.y, 4, "#ffc94d", 3);
+    if (state.lens) {
+      // The keeper lens: a real x2 magnified crop of this panel's own
+      // painting, clipped to a gold-rimmed circle that follows the hunt.
+      const { x: cx, y: cy } = state.cursor;
+      g.save();
+      g.beginPath(); g.arc(cx, cy, 52, 0, 7); g.clip();
+      g.translate(cx, cy); g.scale(2, 2); g.translate(-cx, -cy);
+      paintScene(g, isDusk && !flashing);
+      g.restore();
+      ring(g, cx, cy, 52, "#ffc94d", 5);
+      ring(g, cx, cy, 57, "#fff7e6", 2);
+      g.fillStyle = "#3a2403"; g.fillRect(cx - 34, cy + 48, 68, 22);
+      g.fillStyle = "#ffe9ad"; g.font = "900 14px Trebuchet MS, sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("LENS x2", cx, cy + 60);
+      ring(g, cx, cy, 4, "#ff5470", 3);
+    } else {
+      ring(g, state.cursor.x, state.cursor.y, 26, "#ffffff", 3.5);
+      ring(g, state.cursor.x, state.cursor.y, 4, "#ffc94d", 3);
+    }
   }
   g.restore();
 }
@@ -143,7 +179,7 @@ function syncHud() {
   $("score").textContent = state.score.toLocaleString("en-US");
   $("combo").textContent = `×${state.combo}`;
   $("hints-left").textContent = `(${state.hintsLeft})`;
-  $("goals-count").textContent = `${state.goalsDone.size}/12`;
+  $("goals-count").textContent = `${state.goalsDone.size}/${GOALS.length}`;
   const timed = mode().seconds > 0;
   $("timer").textContent = timed ? fmtTime(Math.max(0, state.secondsLeft)) : "--:--";
   $("timer-label").textContent = timed ? "TIME LEFT" : "NO CLOCK";
@@ -157,7 +193,7 @@ function syncHud() {
     el.className = "lantern" + (i < state.found ? " lit" : "");
     row.appendChild(el);
   }
-  $("moon").style.left = `${2 + (total ? state.found / total : 0) * 90}%`;
+  $("moon").style.left = `${Math.max(2, 2 + (total ? state.found / total : 0) * 90 - state.moonSlip * 4)}%`;
   const names = state.world.diffs.filter((d) => d.found)
     .sort((a, b) => a.order - b.order).map((d) => d.name);
   $("found-list").textContent = names.length
@@ -171,7 +207,8 @@ function judge(panel, x, y) {
   for (const d of state.world.diffs) {
     if (d.found) continue;
     const dx = panel === 1 && d.type === "nudge" ? d.x + d.dx : d.x;
-    const dist = Math.hypot(x - dx, y - d.y);
+    const dy = panel === 1 && d.type === "lift" ? d.y + d.dy : d.y;
+    const dist = Math.hypot(x - dx, y - dy);
     const reach = d.type === "appear" && panel === 1 ? d.r + 26 : d.r + 8;
     if (dist < reach && dist < bestDist) { best = d; bestDist = dist; }
   }
@@ -190,6 +227,10 @@ function judge(panel, x, y) {
     if (state.found >= 5) awardGoal("five");
     if (state.bestCombo >= 3) awardGoal("combo3");
     if (state.bestCombo >= 5) awardGoal("combo5");
+    if (state.bestCombo >= 8) awardGoal("combo8");
+    if (state.blink) awardGoal("blink");
+    state.totalFinds++;
+    if (state.totalFinds >= 100) awardGoal("hundred");
     const leftCount = diffsLeft();
     setCallout(leftCount
       ? `✦ Found it — ${best.name}! +${gained} · combo ×${state.combo} · ${leftCount} still hiding`
@@ -197,13 +238,14 @@ function judge(panel, x, y) {
     syncHud(); draw();
     if (!leftCount) winScene();
   } else {
-    state.misses++; state.combo = 1; state.shakeUntil = performance.now() + 260;
+    state.misses++; state.combo = 1; state.moonSlip++;
+    state.shakeUntil = performance.now() + 260;
     state.missMarks.push({ panel, x, y, at: performance.now() });
     if (mode().missPenalty) state.secondsLeft -= mode().missPenalty;
     playMiss();
     setCallout(mode().missPenalty
-      ? `✕ The twins agree there — miss! −${mode().missPenalty}s, combo lost. ${diffsLeft()} still hiding`
-      : `✕ The twins agree there — miss! Combo lost. ${diffsLeft()} still hiding`, "bad");
+      ? `✕ The twins agree there — miss! −${mode().missPenalty}s, the moon slips back. ${diffsLeft()} still hiding`
+      : `✕ The twins agree there — miss! The moon slips back. ${diffsLeft()} still hiding`, "bad");
     syncHud(); draw();
   }
 }
@@ -222,9 +264,12 @@ function winScene() {
   if (!state.misses) awardGoal("nomiss");
   if (mode().id === "rush") awardGoal("rush");
   if (mode().id === "expert") awardGoal("expert");
+  if (mode().id === "gauntlet") awardGoal("gauntlet");
   if (state.cleared.size >= 3) awardGoal("three");
   if (state.cleared.size >= 6) awardGoal("six");
   if (state.cleared.size >= 12) awardGoal("all");
+  if (state.cleared.size >= 18) awardGoal("eighteen");
+  if (state.cleared.size >= SCENES.length) awardGoal("all24");
   save(); syncHud();
   if (mode().id === "endless") {
     state.endlessStreak++;
@@ -243,7 +288,7 @@ function winScene() {
       <div><b>${fmtTime(secs)}</b><small>TIME</small></div>
       <div><b>${accuracy}%</b><small>ACCURACY</small></div>
       <div><b>×${state.bestCombo}</b><small>BEST COMBO</small></div>
-      <div><b>${state.cleared.size}/12</b><small>SCENES CLEAR</small></div>
+      <div><b>${state.cleared.size}/${SCENES.length}</b><small>SCENES CLEAR</small></div>
     </div>
     <button id="win-next">Next twin scene ›</button>
     <button id="win-replay">↻ Replay for 3 stars</button></div>`);
@@ -292,8 +337,8 @@ function showMap() {
       <small>${s.diffs} differences · keeper ${KEEPERS[s.keeper].name}</small>
       <small>${state.cleared.has(i) ? "✓ restored" : "still hiding"}</small>
     </button>`).join("");
-  showOverlay(`<h2>▦ The Twin Map — 12 scenes, ${TOTAL_DIFFS} differences</h2>
-    <p class="sub">Eight animal keepers guard the map · ${state.cleared.size}/12 scenes restored ·
+  showOverlay(`<h2>▦ The Twin Map — ${SCENES.length} scenes, ${TOTAL_DIFFS} differences</h2>
+    <p class="sub">Twelve animal keepers guard the map · ${state.cleared.size}/${SCENES.length} scenes restored ·
     every find lights a lantern and moves the shared moon</p>
     <div class="scene-grid">${cards}</div>`);
   document.querySelectorAll("[data-scene]").forEach((b) =>
@@ -304,9 +349,10 @@ function showGoals() {
     <div class="goal-card ${state.goalsDone.has(g.id) ? "done" : ""}">
       <b>${state.goalsDone.has(g.id) ? "★" : "☆"} ${g.name}</b><small>${g.how}</small>
     </div>`).join("");
-  showOverlay(`<h2>★ Keeper Goals — ${state.goalsDone.size}/12 complete</h2>
-    <p class="sub">Four modes press the same twins four ways: Dawn Stroll · Lantern Rush ·
-    Moonlight Expert · Endless Twins</p><div class="goal-grid">${cards}</div>`);
+  showOverlay(`<h2>★ Keeper Goals — ${state.goalsDone.size}/${GOALS.length} complete</h2>
+    <p class="sub">Six modes press the same twins six ways: Dawn Stroll · Lantern Rush ·
+    Moonlight Expert · Endless Twins · Blink Hunt · Keeper Gauntlet</p>
+    <div class="goal-grid">${cards}</div>`);
 }
 
 // --- input --------------------------------------------------------------------
@@ -321,6 +367,21 @@ function panelClick(panel) {
 }
 left.addEventListener("click", panelClick(0));
 right.addEventListener("click", panelClick(1));
+for (const [canvas, panel] of [[left, 0], [right, 1]]) {
+  canvas.addEventListener("mousemove", (ev) => {
+    const rect = ev.currentTarget.getBoundingClientRect();
+    state.cursor = { panel, show: true,
+      x: (ev.clientX - rect.left) / rect.width * W,
+      y: (ev.clientY - rect.top) / rect.height * H };
+    state.lens = true; draw();
+  });
+  canvas.addEventListener("mouseleave", () => {
+    state.cursor.show = false; state.lens = false; draw();
+  });
+}
+document.addEventListener("keyup", (ev) => {
+  if (ev.key.toLowerCase() === "b" && state.blink) { state.blink = false; draw(); }
+});
 document.addEventListener("keydown", (ev) => {
   const step = ev.shiftKey ? 8 : 22;
   if (ev.key.startsWith("Arrow")) {
@@ -340,7 +401,10 @@ document.addEventListener("keydown", (ev) => {
   else if (ev.key === "Escape") hideOverlay();
   else if (ev.key === ",") loadScene(state.sceneIndex - 1);
   else if (ev.key === ".") loadScene(state.sceneIndex + 1);
-  else if (["1", "2", "3", "4"].includes(ev.key)) setMode(Number(ev.key) - 1);
+  else if (["1", "2", "3", "4", "5", "6"].includes(ev.key)) setMode(Number(ev.key) - 1);
+  else if (ev.key.toLowerCase() === "b" && !state.blink) {
+    state.blink = true; draw();
+  }
 });
 
 // --- wiring + clock -------------------------------------------------------------
@@ -352,6 +416,10 @@ MODES.forEach((m, i) => {
   $("mode-tabs").appendChild(b);
 });
 $("hint-btn").onclick = useHint;
+const blinkBtn = $("blink-btn");
+blinkBtn.addEventListener("mousedown", () => { state.blink = true; draw(); });
+blinkBtn.addEventListener("mouseup", () => { state.blink = false; draw(); });
+blinkBtn.addEventListener("mouseleave", () => { state.blink = false; draw(); });
 $("map-btn").onclick = showMap;
 $("goals-btn").onclick = showGoals;
 $("restart-btn").onclick = () => loadScene(state.sceneIndex, 3);
