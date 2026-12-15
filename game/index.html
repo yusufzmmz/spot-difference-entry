@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipit Twinlight — 12 twin scenes, 144 differences</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="brand">
+      <div id="logo" aria-hidden="true"><span class="moon-dot"></span><span class="moon-dot small"></span></div>
+      <div>
+        <h1>PIPIT TWINLIGHT</h1>
+        <p>Every find lights a lantern and moves the shared moon</p>
+      </div>
+    </div>
+    <div id="moon-track" title="The shared moon crosses as you find differences">
+      <div id="moon-arc"></div><div id="moon">☾</div>
+      <div id="lantern-row"></div>
+    </div>
+    <div id="hud">
+      <div class="hud-box big"><span id="left-count">10</span><label>LEFT TO FIND</label></div>
+      <div class="hud-box"><span id="found-count">0/10</span><label>FOUND</label></div>
+      <div class="hud-box"><span id="score">0</span><label>SCORE</label></div>
+      <div class="hud-box"><span id="timer">--:--</span><label id="timer-label">NO CLOCK</label></div>
+      <div class="hud-box combo"><span id="combo">×1</span><label>COMBO</label></div>
+    </div>
+  </header>
+
+  <div id="scene-bar">
+    <button id="prev-scene" title="Previous scene ( , )">‹</button>
+    <div id="scene-title"><strong id="scene-name">Scene 1 · Dawn Market of the Twin Lanterns</strong>
+      <span id="keeper-line">Keeper Sinta the Sparrow watches both panels</span></div>
+    <div id="mode-tabs" role="tablist"></div>
+    <button id="next-scene" title="Next scene ( . )">›</button>
+  </div>
+  <div id="timebar"><div id="timebar-fill"></div></div>
+
+  <main id="panels">
+    <figure class="panel-wrap">
+      <figcaption><span class="panel-tag dawn">DAWN PANEL</span><span class="panel-sub">the garden as it was</span></figcaption>
+      <canvas id="panel-left" width="560" height="420" tabindex="0" aria-label="Left picture. Click a difference."></canvas>
+    </figure>
+    <div id="divider"><span>≠</span><small>spot<br>them</small></div>
+    <figure class="panel-wrap">
+      <figcaption><span class="panel-tag dusk">DUSK PANEL</span><span class="panel-sub">the garden as it changed</span></figcaption>
+      <canvas id="panel-right" width="560" height="420" tabindex="0" aria-label="Right picture. Click a difference."></canvas>
+    </figure>
+  </main>
+
+  <div id="callout" aria-live="polite">Click either picture where the twins disagree.</div>
+
+  <footer id="bottombar">
+    <div id="actions">
+      <button id="hint-btn">◉ Hint <span id="hints-left">(5)</span></button>
+      <button id="map-btn">▦ Twin Map · 12 scenes</button>
+      <button id="goals-btn">★ Goals <span id="goals-count">0/12</span></button>
+      <button id="restart-btn">↻ Restart</button>
+      <button id="sound-btn">♪ Sound on</button>
+    </div>
+    <div id="found-ticker"><span class="ticker-label">FOUND</span><span id="found-list">nothing yet — the lanterns are dark</span></div>
+    <div id="keys">Mouse click · Arrows + Enter mark · H hint · M map · 1–4 mode</div>
+  </footer>
+
+  <div id="overlay" hidden>
+    <div id="overlay-card">
+      <button id="overlay-close" aria-label="Close">×</button>
+      <div id="overlay-body"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
